@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bunny Hop · watch bunnies evolve</title>
+<style>
+  :root { --bg:#f4fbf2; --card:#fff; --ink:#33402f; --muted:#8a9a85; --line:#dfeedb; --grn:#7bc96f; --org:#ff9f43; --pink:#ff8fab; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  .wrap { width: min(1020px, 95vw); margin: 22px auto; display: grid; grid-template-columns: auto 1fr; gap: 22px; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 28px; padding: 22px; box-shadow: 0 10px 30px #cfe3c955; }
+  h1 { margin: 0; font-size: 27px; } h1 span { color: var(--org); }
+  .sub { margin: 2px 0 14px; color: var(--muted); font-size: 14px; }
+  canvas#world { display: block; border-radius: 20px; }
+  .row { display: flex; gap: 10px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 800; border: 0; border-radius: 16px; padding: 9px 16px; cursor: pointer; background: #eef6ec; color: var(--ink); }
+  button.primary { background: var(--org); color: #fff; }
+  label { display: grid; grid-template-columns: 150px 1fr 54px; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; margin: 8px 0; }
+  label span { color: var(--muted); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { text-align: center; border: 2px solid var(--line); border-radius: 18px; padding: 10px; }
+  .stat b { display: block; font-size: 26px; } .stat span { font-size: 12px; color: var(--muted); }
+  h2 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px; }
+  canvas#chart { width: 100%; height: 150px; background: #fbfdfa; border: 2px solid var(--line); border-radius: 16px; }
+  .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } canvas#world { width: 100%; height: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>Bunny <span>Hop</span> 🐰🥕</h1>
+    <p class="sub">60 bunnies, one carrot — each generation the best hoppers become parents</p>
+    <canvas id="world" width="440" height="440"></canvas>
+    <div class="row">
+      <button class="primary" id="play">⏸ Pause</button>
+      <button id="fast">⏩ Fast-forward 10 generations</button>
+      <button id="reset">🔄 New bunnies</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><b id="gen">1</b><span>generation</span></div>
+      <div class="stat"><b id="got">0%</b><span>reached the carrot (last gen)</span></div>
+      <div class="stat"><b id="steps">—</b><span>fastest hop count</span></div>
+    </div>
+    <h2>Training curve</h2>
+    <canvas id="chart" width="520" height="150"></canvas>
+    <div class="legend"><span><i style="background:#7bc96f"></i>% reaching the carrot</span><span><i style="background:#ff8fab"></i>% bonked</span></div>
+    <h2>Evolution settings</h2>
+    <label>mutation rate <input type="range" id="mut" min="0" max="0.05" step="0.0005" /><b id="mutv"></b></label>
+    <label>tournament size <input type="range" id="tour" min="2" max="8" step="1" /><b id="tourv"></b></label>
+    <label>speed <input type="range" id="speed" min="1" max="8" step="1" value="3" /><b id="speedv">3×</b></label>
+    <p class="muted">Each bunny's DNA is 160 hop directions. Fitness = closeness to the carrot (bonking = big penalty, reaching it faster = bonus). Parents are picked by tournament, kids mix mum's and dad's hops, and the best bunny always survives unchanged. Defaults come from <code>train.py</code> (tuned on separate seeds). Try a high mutation rate and watch them struggle!</p>
+  </section>
+</div>
+<script src="settings.js"></script>
+<script>
+// ---- same world + rules as evolve.py ----
+const W = 400, H = 400, START = [200, 365], CARROT = [200, 45], CARROT_R = 14;
+const OBST = [[60, 230, 230, 245], [170, 130, 340, 145]], STEPS = 160, PUSH = 0.45, MAXV = 4, POP = SETTINGS.pop;
+const $ = (s) => document.querySelector(s);
+const cv = $("#world"), ctx = cv.getContext("2d"), S = cv.width / W;
+let dna, bunnies, t, gen, history, running = true, fastest = null;
+
+const rnd = () => Math.random() * Math.PI * 2;
+function newBunnies(fresh) {
+  if (fresh) dna = Array.from({ length: POP }, () => Float64Array.from({ length: STEPS }, rnd));
+  bunnies = dna.map(() => ({ x: START[0], y: START[1], vx: 0, vy: 0, st: 0, at: STEPS, trail: [] }));
+  t = 0;
+}
+function reset() { gen = 1; history = []; fastest = null; newBunnies(true); updateStats(); drawChart(); }
+function step() {
+  for (let i = 0; i < POP; i++) {
+    const b = bunnies[i];
+    if (b.st) continue;
+    b.vx += PUSH * Math.cos(dna[i][t]); b.vy += PUSH * Math.sin(dna[i][t]);
+    const sp = Math.hypot(b.vx, b.vy);
+    if (sp > MAXV) { b.vx = b.vx / sp * MAXV; b.vy = b.vy / sp * MAXV; }
+    b.x += b.vx; b.y += b.vy;
+    if (t % 3 === 0) b.trail.push([b.x, b.y]);
+    let hit = b.x < 0 || b.x > W || b.y < 0 || b.y > H;
+    for (const [x1, y1, x2, y2] of OBST) hit ||= b.x > x1 && b.x < x2 && b.y > y1 && b.y < y2;
+    const got = Math.hypot(b.x - CARROT[0], b.y - CARROT[1]) < CARROT_R;
+    if (got) { b.st = 1; b.at = t; } else if (hit) b.st = 2;
+  }
+  t++;
+  if (t >= STEPS || bunnies.every((b) => b.st)) endGeneration();
+}
+function fitness(b) {
+  const d = Math.hypot(b.x - CARROT[0], b.y - CARROT[1]);
+  let f = 1 / (1 + d) ** 2;
+  if (b.st === 1) f = 1 + (STEPS - b.at) / STEPS;
+  if (b.st === 2) f *= 0.1;
+  return f;
+}
+function endGeneration() {
+  const fit = bunnies.map(fitness);
+  const got = bunnies.filter((b) => b.st === 1);
+  history.push({ got: got.length / POP, bonk: bunnies.filter((b) => b.st === 2).length / POP });
+  if (got.length) fastest = Math.min(fastest ?? Infinity, ...got.map((b) => b.at));
+  const mut = Number($("#mut").value), tour = Number($("#tour").value);
+  const pick = () => { let best = -1; for (let k = 0; k < tour; k++) { const i = Math.floor(Math.random() * POP); if (best < 0 || fit[i] > fit[best]) best = i; } return dna[best]; };
+  const elite = fit.indexOf(Math.max(...fit));
+  const kids = [Float64Array.from(dna[elite])];
+  while (kids.length < POP) {
+    const a = pick(), b = pick();
+    kids.push(Float64Array.from({ length: STEPS }, (_, i) => (Math.random() < mut ? rnd() : Math.random() < 0.5 ? a[i] : b[i])));
+  }
+  dna = kids; gen++;
+  newBunnies(false); updateStats(); drawChart();
+}
+
+// ---- drawing ----
+function bunny(x, y, st, best) {
+  const c = st === 1 ? "#7bc96f" : st === 2 ? "#e9b7c4" : "#ffffff";
+  ctx.save(); ctx.translate(x * S, y * S);
+  ctx.fillStyle = c; ctx.strokeStyle = "#33402f"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(-3, -8, 2.2, 6, -0.2, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(3, -8, 2.2, 6, 0.2, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#33402f";
+  if (st === 2) { ctx.font = "bold 7px sans-serif"; ctx.textAlign = "center"; ctx.fillText("x x", 0, 1); }
+  else { ctx.beginPath(); ctx.arc(-2.2, -0.8, 0.9, 0, 7); ctx.arc(2.2, -0.8, 0.9, 0, 7); ctx.fill(); }
+  ctx.fillStyle = "#ff8fab"; ctx.beginPath(); ctx.arc(0, 1.8, 0.9, 0, 7); ctx.fill();
+  if (best) { ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("👑", 0, -15); }
+  ctx.restore();
+}
+function draw() {
+  ctx.fillStyle = "#e9f7e4"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = "#d7efcf";
+  for (let i = 0; i < 40; i++) { const gx = (i * 97) % 400, gy = (i * 61) % 400; ctx.beginPath(); ctx.arc(gx * S, gy * S, 3, 0, 7); ctx.fill(); }
+  for (const [x1, y1, x2, y2] of OBST) {
+    ctx.fillStyle = "#a27b5c"; ctx.beginPath(); ctx.roundRect(x1 * S, y1 * S, (x2 - x1) * S, (y2 - y1) * S, 6); ctx.fill();
+    ctx.fillStyle = "#8fd06f"; ctx.fillRect(x1 * S, y1 * S - 3, (x2 - x1) * S, 4);
+  }
+  ctx.save(); ctx.translate(CARROT[0] * S, CARROT[1] * S);
+  ctx.fillStyle = "#ff9f43"; ctx.beginPath(); ctx.moveTo(-8, -6); ctx.quadraticCurveTo(0, -10, 8, -6); ctx.lineTo(0, 16); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#e07f22"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-3, 0); ctx.lineTo(1, 1); ctx.moveTo(-2, 6); ctx.lineTo(2, 7); ctx.stroke();
+  ctx.fillStyle = "#6cc04a"; for (const a of [-0.5, 0, 0.5]) { ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -13, 2.5, 7, 0, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.restore();
+  ctx.fillStyle = "#33402f55"; ctx.beginPath(); ctx.arc(START[0] * S, START[1] * S, 5, 0, 7); ctx.fill();
+  const fit = bunnies.map(fitness), lead = fit.indexOf(Math.max(...fit));
+  for (const b of bunnies) {
+    if (b.trail.length < 2) continue;
+    ctx.strokeStyle = b.st === 1 ? "#7bc96f44" : b.st === 2 ? "#ff8fab33" : "#33402f14"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); b.trail.forEach(([x, y], i) => (i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S))); ctx.stroke();
+  }
+  bunnies.forEach((b, i) => bunny(b.x, b.y, b.st, i === lead && b.st !== 2));
+  ctx.fillStyle = "#33402f"; ctx.font = "bold 13px Nunito, system-ui, sans-serif"; ctx.fillText(`generation ${gen}`, 10, 20);
+}
+function drawChart() {
+  const c = $("#chart"), g = c.getContext("2d"), w = c.width, h = c.height, n = Math.max(history.length, 20);
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = "#eef5ec"; for (let y = 0; y <= 4; y++) { g.beginPath(); g.moveTo(0, h - 10 - y * (h - 20) / 4); g.lineTo(w, h - 10 - y * (h - 20) / 4); g.stroke(); }
+  const line = (key, col) => {
+    g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath();
+    history.forEach((p, i) => { const x = 8 + i / (n - 1) * (w - 16), y = h - 10 - p[key] * (h - 20); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke();
+  };
+  line("bonk", "#ff8fab"); line("got", "#7bc96f");
+  g.fillStyle = "#8a9a85"; g.font = "11px sans-serif"; g.fillText("100%", 4, 18);
+}
+function updateStats() {
+  $("#gen").textContent = gen;
+  const last = history[history.length - 1];
+  $("#got").textContent = last ? Math.round(last.got * 100) + "%" : "0%";
+  $("#steps").textContent = fastest ?? "—";
+}
+function loop() {
+  if (running) for (let k = 0; k < Number($("#speed").value); k++) step();
+  draw(); requestAnimationFrame(loop);
+}
+$("#play").onclick = () => { running = !running; $("#play").textContent = running ? "⏸ Pause" : "▶ Play"; };
+$("#fast").onclick = () => { const target = gen + 10; while (gen < target) step(); };
+$("#reset").onclick = reset;
+$("#mut").value = SETTINGS.mutation; $("#tour").value = SETTINGS.tournament;
+const sync = () => { $("#mutv").textContent = Number($("#mut").value).toFixed(4); $("#tourv").textContent = $("#tour").value; $("#speedv").textContent = $("#speed").value + "×"; };
+["#mut", "#tour", "#speed"].forEach((s) => ($(s).oninput = sync)); sync();
+reset(); loop();
+</script>
+</body>
+</html>

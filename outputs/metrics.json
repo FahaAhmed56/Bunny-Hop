@@ -1,0 +1,210 @@
+{
+  "generations": 80,
+  "population": 60,
+  "dna_length": 160,
+  "chosen": {
+    "mutation": 0,
+    "tournament": 3,
+    "elitism": true
+  },
+  "tuning_grid_success": {
+    "mut0_tour2": {
+      "mean": 0.53,
+      "runs_ok": 3
+    },
+    "mut0.0002_tour2": {
+      "mean": 0.32,
+      "runs_ok": 2
+    },
+    "mut0.0005_tour2": {
+      "mean": 0.36,
+      "runs_ok": 2
+    },
+    "mut0.001_tour2": {
+      "mean": 0.6,
+      "runs_ok": 4
+    },
+    "mut0.002_tour2": {
+      "mean": 0.20666666666666664,
+      "runs_ok": 1
+    },
+    "mut0.005_tour2": {
+      "mean": 0.16999999999999998,
+      "runs_ok": 0
+    },
+    "mut0.01_tour2": {
+      "mean": 0.07999999999999999,
+      "runs_ok": 0
+    },
+    "mut0.02_tour2": {
+      "mean": 0.02,
+      "runs_ok": 0
+    },
+    "mut0_tour3": {
+      "mean": 0.9866666666666667,
+      "runs_ok": 5
+    },
+    "mut0.0002_tour3": {
+      "mean": 0.9766666666666666,
+      "runs_ok": 5
+    },
+    "mut0.0005_tour3": {
+      "mean": 0.9633333333333335,
+      "runs_ok": 5
+    },
+    "mut0.001_tour3": {
+      "mean": 0.9433333333333334,
+      "runs_ok": 5
+    },
+    "mut0.002_tour3": {
+      "mean": 0.8400000000000001,
+      "runs_ok": 5
+    },
+    "mut0.005_tour3": {
+      "mean": 0.4033333333333333,
+      "runs_ok": 2
+    },
+    "mut0.01_tour3": {
+      "mean": 0.45999999999999996,
+      "runs_ok": 2
+    },
+    "mut0.02_tour3": {
+      "mean": 0.18,
+      "runs_ok": 0
+    },
+    "mut0_tour5": {
+      "mean": 0.8,
+      "runs_ok": 4
+    },
+    "mut0.0002_tour5": {
+      "mean": 0.7933333333333333,
+      "runs_ok": 4
+    },
+    "mut0.0005_tour5": {
+      "mean": 0.9833333333333334,
+      "runs_ok": 5
+    },
+    "mut0.001_tour5": {
+      "mean": 0.77,
+      "runs_ok": 4
+    },
+    "mut0.002_tour5": {
+      "mean": 0.9199999999999999,
+      "runs_ok": 5
+    },
+    "mut0.005_tour5": {
+      "mean": 0.7633333333333333,
+      "runs_ok": 5
+    },
+    "mut0.01_tour5": {
+      "mean": 0.66,
+      "runs_ok": 4
+    },
+    "mut0.02_tour5": {
+      "mean": 0.35666666666666663,
+      "runs_ok": 1
+    },
+    "mut0_tour7": {
+      "mean": 0.4,
+      "runs_ok": 2
+    },
+    "mut0.0002_tour7": {
+      "mean": 0.7966666666666666,
+      "runs_ok": 4
+    },
+    "mut0.0005_tour7": {
+      "mean": 0.7833333333333334,
+      "runs_ok": 4
+    },
+    "mut0.001_tour7": {
+      "mean": 0.76,
+      "runs_ok": 4
+    },
+    "mut0.002_tour7": {
+      "mean": 0.71,
+      "runs_ok": 4
+    },
+    "mut0.005_tour7": {
+      "mean": 0.79,
+      "runs_ok": 5
+    },
+    "mut0.01_tour7": {
+      "mean": 0.6533333333333333,
+      "runs_ok": 5
+    },
+    "mut0.02_tour7": {
+      "mean": 0.49333333333333335,
+      "runs_ok": 3
+    }
+  },
+  "test": {
+    "first guess (mut 0.02, tour 3)": {
+      "success_final_mean": 0.20166666666666666,
+      "success_final_std": 0.13631051153728224,
+      "runs_reaching_50pct": 1,
+      "gens_to_50": [
+        null,
+        null,
+        null,
+        73,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "tuned": {
+      "success_final_mean": 0.8550000000000001,
+      "success_final_std": 0.2929780044834614,
+      "runs_reaching_50pct": 9,
+      "gens_to_50": [
+        52,
+        43,
+        38,
+        68,
+        37,
+        48,
+        37,
+        29,
+        76,
+        null
+      ]
+    },
+    "tuned, no elitism": {
+      "success_final_mean": 0.6,
+      "success_final_std": 0.48989794855663565,
+      "runs_reaching_50pct": 6,
+      "gens_to_50": [
+        58,
+        66,
+        61,
+        44,
+        43,
+        null,
+        null,
+        null,
+        null,
+        45
+      ]
+    },
+    "tuned, but tournament 5": {
+      "success_final_mean": 0.9,
+      "success_final_std": 0.3,
+      "runs_reaching_50pct": 9,
+      "gens_to_50": [
+        24,
+        21,
+        42,
+        30,
+        18,
+        19,
+        28,
+        22,
+        18,
+        null
+      ]
+    }
+  }
+}
